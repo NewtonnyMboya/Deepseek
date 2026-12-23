@@ -69,3 +69,17 @@ Resume by restoring eligible Cloudflare account access, confirming credential ro
 3. Confirm DeepSeek credential rotation without disclosing secret material.
 4. Decide and approve the production observability privacy change separately; candidate privacy settings alone do not change the live Worker.
 5. Run Cloudflare runtime, Durable Object, quota isolation, authentication, and failure-path tests before release approval.
+
+## Engineering checkpoint — 2026-12-23 (local quota regression verification)
+
+- Pulled `main` on the authorized Android development environment at `/root/Deepseek`; fast-forwarded to the Cloudflare read-only checkpoint.
+- `npm test`: **31/31 tests passed**.
+- `npm run preflight:manifest`: passed; output explicitly states that this does not authorize runtime deployment.
+- Working tree: clean; branch synchronized with `origin/main`.
+- Quota unit tests exercise concurrency caps, minute and daily limits, UTC day rollover, idempotent release, usage accounting, per-project Durable Object instance isolation, and stale reservation reclamation.
+- Test limitation: these tests use Node.js SQLite and mocked Cloudflare storage/provider behavior. They are not a Cloudflare Workers runtime or production Durable Object integration test.
+- No production Cloudflare writes, provider requests, deployments, or traffic changes were performed.
+
+### Remaining work
+
+Prioritize a Cloudflare-compatible runtime integration test harness for the Durable Object and gateway before provisioning. Keep the existing blockers above in force: quota-core provisioning, candidate binding/secret inheritance, API-key rotation confirmation, observability decision, and explicit release approval.
