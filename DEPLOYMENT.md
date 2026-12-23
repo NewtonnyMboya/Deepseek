@@ -185,3 +185,17 @@ Prioritize a Cloudflare-compatible runtime integration test harness for the Dura
 3. Exercise deployed gateway-to-DO connectivity and authenticated request/failure paths once candidate credentials are safely configured.
 4. Review production observability privacy separately.
 5. Obtain explicit release approval before any traffic shift.
+
+
+## Engineering checkpoint — 2026-12-23 (deployed topology independently reconciled)
+
+- Cloudflare's deployed architecture inspection independently confirms `ai-engineering-gateway-candidate` has the `QUOTA_LIMITER` resource binding to `ai-engineering-quota-core_QuotaLimiter`.
+- Candidate active version: `2bd8d32f-d4e9-4aa8-9f53-fff664822354`; its candidate-only deployment is 100%.
+- The candidate's workers.dev endpoint and preview URLs are disabled. The quota-core Worker's workers.dev endpoint and preview URLs are also disabled. No custom domains or routes were found for either Worker.
+- Quota-core has its own 100% deployment and is not publicly exposed. The candidate's Durable Object resource binding is the confirmed connection to its exported `QuotaLimiter` class.
+- CI for the preceding documentation checkpoint: run `51430454802` — completed successfully.
+- This architecture inspection verifies deployed configuration, not request execution or successful quota transactions. The gateway still lacks `DEEPSEEK_API_KEY` and `PROJECT_TOKENS`, so authenticated end-to-end provider tests remain blocked. No credentials or provider calls were attempted.
+
+### Immediate next action
+
+Provision candidate-only secrets through Cloudflare's secure secret-entry workflow. Confirm the DeepSeek key has been rotated before any provider call. Once both steps are complete, run authenticated candidate smoke tests and verify reservation/release/usage behavior before considering any production change.
