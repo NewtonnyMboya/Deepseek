@@ -129,6 +129,16 @@ test('quota-core manifest uses declarative SQLite exports and no legacy migratio
   assert.equal('durable_objects' in config, false);
 });
 
+test('quota runtime test manifest is isolated and provisions only a local SQLite Durable Object', () => {
+  const config = JSON.parse(readFileSync(path.join(root, 'wrangler.quota-core.test.jsonc'), 'utf8'));
+  assert.equal(config.name, 'ai-engineering-quota-core-test');
+  assert.equal(config.workers_dev, false);
+  assert.equal(config.preview_urls, false);
+  assert.deepEqual(config.routes, []);
+  assert.ok(config.durable_objects.bindings.some(binding => binding.name === 'QUOTA_LIMITER' && binding.class_name === 'QuotaLimiter'));
+  assert.ok(config.migrations.some(migration => migration.new_sqlite_classes.includes('QuotaLimiter')));
+});
+
 test('quota concurrency is isolated by the per-project Durable Object identity', () => {
   const source = readFileSync(path.join(root, 'worker.js'), 'utf8');
   assert.match(source, /idFromName\(project\)/, 'each project must use a distinct Durable Object instance');
