@@ -11,6 +11,35 @@ async function constantTimeEqual(a, b) {
   let diff = 0; for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
   return diff === 0;
 }
+async function readBoundedText(request, maxBytes) {
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        const error = new Error("request_too_large");
+        error.code = "request_too_large";
+        throw error;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
 async function readBounded(response, maxBytes) {
   const reader = response.body?.getReader();
   if (!reader) return "";
@@ -118,10 +147,12 @@ export default {
     if (length > MAX_BODY) return json({ error: "request_too_large" }, 413);
     let input;
     try {
-      const raw = await request.text();
-      if (new TextEncoder().encode(raw).length > MAX_BODY) return json({ error: "request_too_large" }, 413);
+      const raw = await readBoundedText(request, MAX_BODY);
       input = JSON.parse(raw);
-    } catch { return json({ error: "invalid_json" }, 400); }
+    } catch (error) {
+      if (error?.code === "request_too_large") return json({ error: "request_too_large" }, 413);
+      return json({ error: "invalid_json" }, 400);
+    }
     if (!input || typeof input.task !== "string" || input.task.trim().length < 10 || input.task.length > 80000) return json({ error: "invalid_task_length" }, 400);
     const artifact = typeof input.artifact === "string" ? input.artifact : "";
     if (artifact.length > 160000) return json({ error: "artifact_too_large" }, 400);
