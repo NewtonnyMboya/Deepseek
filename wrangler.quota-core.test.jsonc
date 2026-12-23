@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ai-engineering-quota-core-test",
+  "main": "quota-core-worker.js",
+  "compatibility_date": "2026-12-23",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "QUOTA_LIMITER",
+        "class_name": "QuotaLimiter"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "test-v1",
+      "new_sqlite_classes": ["QuotaLimiter"]
+    }
+  ]
+}
