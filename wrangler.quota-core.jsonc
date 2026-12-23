@@ -5,6 +5,7 @@
   "compatibility_date": "2026-12-23",
   "workers_dev": false,
   "preview_urls": false,
+  "routes": [],
   "exports": {
     "QuotaLimiter": {
       "type": "durable-object",
