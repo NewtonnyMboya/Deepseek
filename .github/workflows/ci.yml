@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: 22
       - name: Install pinned test dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --legacy-peer-deps --no-audit --no-fund
       - name: Check JavaScript syntax
         run: |
           node --check worker.js
