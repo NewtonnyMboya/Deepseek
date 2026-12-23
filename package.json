@@ -3,10 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "test": "node --test *.test.mjs",
     "preflight:manifest": "node preflight.mjs --manifest-only",
-    "preflight:runtime": "node preflight.mjs --snapshot"
+    "preflight:runtime": "node preflight.mjs --snapshot",
+    "test:workers": "vitest run --config vitest.config.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.4.0",
+    "vitest": "4.1.11"
   }
 }
