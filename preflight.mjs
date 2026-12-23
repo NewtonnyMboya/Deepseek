@@ -6,6 +6,7 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const readConfig = name => JSON.parse(fs.readFileSync(path.join(root, name), 'utf8'));
 const core = readConfig('wrangler.quota-core.jsonc');
 const gateway = readConfig('wrangler.gateway-candidate.jsonc');
+const testCore = readConfig('wrangler.quota-core.test.jsonc');
 const failures = [];
 const check = (ok, message) => { if (!ok) failures.push(message); };
 
@@ -15,6 +16,11 @@ check(core.workers_dev === false && core.preview_urls === false, 'quota-core pub
 check(Array.isArray(core.routes) && core.routes.length === 0, 'quota-core routes must be explicitly present and empty');
 check(core.exports?.QuotaLimiter?.type === 'durable-object' && core.exports?.QuotaLimiter?.storage === 'sqlite', 'quota-core declarative SQLite Durable Object export missing');
 check(!core.migrations, 'new quota-core Worker must use declarative exports, not legacy migrations');
+check(testCore.name === 'ai-engineering-quota-core-test' && testCore.main === 'quota-core-worker.js', 'quota-core runtime test Worker identity mismatch');
+check(testCore.workers_dev === false && testCore.preview_urls === false, 'quota-core test Worker public exposure flags must both be false');
+check(Array.isArray(testCore.routes) && testCore.routes.length === 0, 'quota-core test Worker routes must be explicitly present and empty');
+check(testCore.durable_objects?.bindings?.some(b => b.name === 'QUOTA_LIMITER' && b.class_name === 'QuotaLimiter' && !b.script_name), 'quota-core test Durable Object self-binding mismatch');
+check(testCore.migrations?.some(m => Array.isArray(m.new_sqlite_classes) && m.new_sqlite_classes.includes('QuotaLimiter')), 'quota-core test Worker SQLite migration missing');
 check(gateway.name === 'ai-engineering-gateway-candidate', 'candidate must use a separate script name');
 check(gateway.workers_dev === false && gateway.preview_urls === false, 'candidate public exposure flags must both be false');
 check(Array.isArray(gateway.routes) && gateway.routes.length === 0, 'candidate routes must be explicitly present and empty');
