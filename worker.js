@@ -66,7 +66,7 @@ export class QuotaLimiter {
         minute_key TEXT NOT NULL, minute_count INTEGER NOT NULL
       )`);
       ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS quota_reservations (
-        request_id TEXT PRIMARY KEY, created_at INTEGER NOT NULL
+        request_id TEXT PRIMARY KEY, project TEXT NOT NULL, created_at INTEGER NOT NULL
       )`);
       ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS quota_usage (
         day_key TEXT PRIMARY KEY, input_tokens INTEGER NOT NULL DEFAULT 0,
@@ -85,7 +85,7 @@ export class QuotaLimiter {
       if (typeof body.project !== "string" || !ALLOWED_PROJECTS.has(body.project) || typeof body.request_id !== "string") return json({ error: "invalid_reservation" }, 400);
       const result = this.ctx.storage.transactionSync(() => {
         this.ctx.storage.sql.exec("DELETE FROM quota_reservations WHERE created_at < ?", now - 120000);
-        const active = this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM quota_reservations").one().n;
+        const active = this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM quota_reservations WHERE project = ?", body.project).one().n;
         if (active >= 2) return { allowed: false, reason: "concurrency_limit" };
         const state = this.ctx.storage.sql.exec("SELECT day_key, daily_count, minute_key, minute_count FROM quota_state WHERE project = ?", body.project).toArray()[0];
         const daily = state?.day_key === dayKey ? state.daily_count : 0;
@@ -97,7 +97,7 @@ export class QuotaLimiter {
           day_key=excluded.day_key,daily_count=excluded.daily_count,
           minute_key=excluded.minute_key,minute_count=excluded.minute_count`,
           body.project, dayKey, daily + 1, minuteKey, minute + 1);
-        this.ctx.storage.sql.exec("INSERT INTO quota_reservations(request_id,created_at) VALUES(?,?)", body.request_id, now);
+        this.ctx.storage.sql.exec("INSERT INTO quota_reservations(request_id,project,created_at) VALUES(?,?,?)", body.request_id, body.project, now);
         return { allowed: true };
       });
       return json(result, result.allowed ? 200 : 429);
