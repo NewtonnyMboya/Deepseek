@@ -89,7 +89,7 @@ Prioritize a Cloudflare-compatible runtime integration test harness for the Dura
 - Source checkpoint tested: `a969deeb7180aa59aafa3ed7d70aa3ed5a386521`.
 - GitHub Actions run: [51427697541](https://github.com/NewtonnyMboya/Deepseek/actions/runs/51427697541) — completed successfully.
 - Node.js regression suite: **32/32 passed**.
-- Cloudflare Workers runtime suite: **7/7 passed** using `@cloudflare/vitest-plugin` 1.4.0, Vitest 4.1.11, and the local workerd/Miniflare runtime.
+- Cloudflare Workers runtime suite: **6/6 passed** using `@cloudflare/vitest-plugin` 1.4.0, Vitest 4.1.11, and the local workerd/Miniflare runtime.
 - Runtime tests exercised the quota-core Worker 404-only handler, concurrent SQLite Durable Object reservations, minute quota enforcement, separate project-named Durable Object identities, idempotent release and usage accounting, stale reservation cleanup against real simulated DO SQLite storage, invalid project rejection, and method rejection.
 - The test-only Wrangler manifest provisions a local SQLite Durable Object with a test migration. It remains route-less, with workers.dev and preview URLs disabled. It is separate from both production manifests.
 - Test runtime compatibility date is pinned to 2026-10-13 because the bundled workerd binary in this test toolchain supports dates only through that day. Production manifests remain at 2026-12-23. The tests establish the exercised Durable Object/SQLite behavior on the available runtime, but do not prove exact runtime parity at the newer production compatibility date.
@@ -109,7 +109,7 @@ Prioritize a Cloudflare-compatible runtime integration test harness for the Dura
 
 - Source checkpoint: `2d3d36e34ff12b9b86cc105a2e0725f91854e439`.
 - GitHub Actions run: [51428172200](https://github.com/NewtonnyMboya/Deepseek/actions/runs/51428172200) — completed successfully.
-- Cloudflare Workers runtime suite: **7/7 passed** after upgrading to `@cloudflare/vitest-plugin` 1.13.0; test compatibility date is now 2026-12-17, matching the bundled workerd release's supported date.
+- Cloudflare Workers runtime suite: **6/6 passed** after upgrading to `@cloudflare/vitest-plugin` 1.13.0; test compatibility date is now 2026-12-17, matching the bundled workerd release's supported date.
 - Node.js regression suite and private-manifest preflight passed.
 - Wrangler CLI `4.177.0` is now an exact dev dependency. Both production Worker configurations passed `wrangler deploy --dry-run`: the quota-core bundle built, and the gateway candidate bundle resolved its external `QUOTA_LIMITER` Durable Object binding to `ai-engineering-quota-core`.
 - These dry-runs performed no deployment or account mutation. They validate configuration parsing and bundling, not the existence of the remote quota-core Worker or its live namespace.
