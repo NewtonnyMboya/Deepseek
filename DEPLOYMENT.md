@@ -199,3 +199,16 @@ Prioritize a Cloudflare-compatible runtime integration test harness for the Dura
 ### Immediate next action
 
 Provision candidate-only secrets through Cloudflare's secure secret-entry workflow. Confirm the DeepSeek key has been rotated before any provider call. Once both steps are complete, run authenticated candidate smoke tests and verify reservation/release/usage behavior before considering any production change.
+
+
+## Engineering checkpoint — 2026-12-23 (architecture reconciliation CI verified)
+
+- Source checkpoint: `0423734157014c943c801f65910c3638f920caa8`.
+- GitHub Actions push run [51430761766](https://github.com/NewtonnyMboya/Deepseek/actions/runs/51430761766) completed successfully.
+- This confirms the architecture-reconciliation documentation commit passed the repository CI workflow. It does not add evidence of live request execution, secret provisioning, or provider connectivity.
+- Current candidate readiness remains unchanged: the private candidate is bound to the deployed quota-core Durable Object, but candidate-only `DEEPSEEK_API_KEY` and `PROJECT_TOKENS` secret bindings are absent.
+- No secret values were read, no provider requests were made, and no production resources or traffic were changed.
+
+### Next safe action
+
+Continue pre-release engineering without opening the credential or production gates: maintain CI-backed source validation, and resume authenticated candidate verification only after candidate secrets are securely provisioned and API-key rotation is confirmed.
