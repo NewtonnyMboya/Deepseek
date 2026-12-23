@@ -50,3 +50,22 @@ A manifest-only preflight passing is not deployment authorization. Runtime prefl
 5. No traffic shift or production deployment is authorized.
 
 Resume by restoring eligible Cloudflare account access, confirming credential rotation without sharing secret values, provisioning the route-less quota-core Worker, and collecting a current sanitized runtime snapshot. Re-run runtime preflight and integration tests before requesting release approval.
+
+## Engineering checkpoint — 2026-12-23 (Cloudflare read-only verification)
+
+- Source checkpoint: `7e2cd83c708d90f19ada00d9198d30e7854ba56c`.
+- GitHub Actions run: `51426124104` — completed successfully; syntax, regression, and manifest validation steps passed.
+- The authorized Cloudflare connection is now available for read-only inspection.
+- Account inventory shows the existing gateway Worker, but no `ai-engineering-quota-core` Worker.
+- The deployed gateway's verified bindings include only the two secret-text credentials; the required `QUOTA_LIMITER` Durable Object binding is absent.
+- Existing production observability settings do not yet meet the candidate privacy target: query-string redaction is disabled and invocation logs are enabled. These production settings were inspected but not changed.
+- Secret values were not read. Credential rotation remains unconfirmed.
+- No Worker upload, setting update, secret update, deployment, or traffic shift was performed.
+
+### Updated release blockers
+
+1. Provision and verify the private quota-core Worker with its declarative SQLite Durable Object export.
+2. Deploy and inspect a gateway candidate with the quota binding and strict secret inheritance; do not replace the live gateway version during validation.
+3. Confirm DeepSeek credential rotation without disclosing secret material.
+4. Decide and approve the production observability privacy change separately; candidate privacy settings alone do not change the live Worker.
+5. Run Cloudflare runtime, Durable Object, quota isolation, authentication, and failure-path tests before release approval.
