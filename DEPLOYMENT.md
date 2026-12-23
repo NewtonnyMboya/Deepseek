@@ -144,3 +144,22 @@ Prioritize a Cloudflare-compatible runtime integration test harness for the Dura
 4. Verify gateway-to-Durable-Object connectivity, authenticated request handling, quota enforcement, provider failure release, and usage accounting against the deployed candidate.
 5. Complete authenticated smoke tests and obtain explicit release approval before any traffic shift.
 
+
+
+## Engineering checkpoint — 2026-12-23 (private gateway candidate provisioned)
+
+- GitHub Actions for the preceding quota-core documentation checkpoint: run `51429429967` — completed successfully.
+- Provisioned `ai-engineering-gateway-candidate` as a separate private Worker from the reviewed `main` source.
+- Cloudflare read-back confirms the candidate's `QUOTA_LIMITER` binding targets class `QuotaLimiter` in `ai-engineering-quota-core`.
+- Candidate observability read-back confirms query-string redaction enabled, logs enabled/persisted, invocation logs disabled, and traces disabled.
+- Candidate workers.dev and preview URLs are both disabled. No routes or custom domains were configured. Its 100% deployment percentage applies only to this separate candidate Worker; it does not shift traffic on `ai-engineering-gateway`.
+- Important credential-inheritance finding: Cloudflare `inherit` bindings resolve against an earlier version of the same Worker, not another Worker script. Therefore the production gateway's secret bindings cannot be inherited by this differently named candidate. The candidate currently has no `DEEPSEEK_API_KEY` or `PROJECT_TOKENS` binding. No secret values were read, copied, or changed.
+- The existing production gateway remains unchanged and still has no `QUOTA_LIMITER` binding.
+
+### Candidate readiness blockers
+
+1. Provision `DEEPSEEK_API_KEY` and `PROJECT_TOKENS` on the candidate through an approved secure secret-entry path. Do not copy, display, or log secret values in source, chat, or deployment metadata.
+2. Confirm DeepSeek API-key rotation before any live provider request.
+3. Validate candidate readiness and Durable Object connectivity with approved non-production credentials and authenticated smoke tests.
+4. Review the production gateway observability privacy settings separately; candidate settings do not alter production.
+5. Obtain explicit release approval before any production traffic shift.
