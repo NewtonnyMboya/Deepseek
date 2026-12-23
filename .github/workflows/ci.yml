@@ -34,5 +34,9 @@ jobs:
         run: npm test
       - name: Run Cloudflare Workers runtime tests
         run: npm run test:workers
+      - name: Validate production Worker bundles without deploying
+        run: |
+          npx wrangler deploy --dry-run --config wrangler.quota-core.jsonc
+          npx wrangler deploy --dry-run --config wrangler.gateway-candidate.jsonc
       - name: Validate private deployment manifests
         run: npm run preflight:manifest
