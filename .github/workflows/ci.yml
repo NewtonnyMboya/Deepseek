@@ -12,7 +12,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -20,13 +20,17 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install pinned test dependencies
+        run: npm install --no-audit --no-fund
       - name: Check JavaScript syntax
         run: |
           node --check worker.js
           node --check quota-core-worker.js
           node --check server.mjs
           node --check preflight.mjs
-      - name: Run regression tests
+      - name: Run Node.js regression tests
         run: npm test
+      - name: Run Cloudflare Workers runtime tests
+        run: npm run test:workers
       - name: Validate private deployment manifests
         run: npm run preflight:manifest
