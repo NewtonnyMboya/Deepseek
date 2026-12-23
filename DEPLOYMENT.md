@@ -31,3 +31,22 @@ A manifest-only preflight passing is not deployment authorization. Runtime prefl
 - Do not route traffic while the quota-core Worker is absent or secret inheritance is unverified.
 - Do not call DeepSeek until credential rotation and the applicable data-handling policy are confirmed.
 - Treat model output as advisory; independent tests, static/security analysis, and human approval remain required.
+
+## Engineering checkpoint — 2026-12-23
+
+- Branch: `main`.
+- Verified source commit: `13fc07d56d2537502b2dd14a6b9ca5df82712d01`.
+- GitHub Actions CI run: `51425659948` — completed successfully, including syntax checks, regression tests, and private-manifest validation.
+- Local verification at the same commit: 30 tests passed; manifest-only preflight passed; working tree clean.
+- The regression suite explicitly rejects missing or non-empty route metadata, incorrect secret binding types, missing active version metadata, and public quota-core exposure.
+- These checks validate source and sanitized metadata logic only. They do not demonstrate Cloudflare runtime compatibility.
+
+### Outstanding release blockers
+
+1. The quota-core Worker has not been provisioned or verified in Cloudflare.
+2. The Cloudflare account connection was not available through the authorized integration during this checkpoint; no Cloudflare writes were made.
+3. Confirmation of DeepSeek API key rotation is still outstanding. Do not send live provider requests before confirmation.
+4. Candidate secret inheritance, Durable Object connectivity, and Cloudflare-runtime integration tests remain unverified.
+5. No traffic shift or production deployment is authorized.
+
+Resume by restoring eligible Cloudflare account access, confirming credential rotation without sharing secret values, provisioning the route-less quota-core Worker, and collecting a current sanitized runtime snapshot. Re-run runtime preflight and integration tests before requesting release approval.
