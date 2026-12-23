@@ -28,6 +28,8 @@ jobs:
           node --check quota-core-worker.js
           node --check server.mjs
           node --check preflight.mjs
+          node --check vitest.config.mjs
+          node --check quota-runtime.test.js
       - name: Run Node.js regression tests
         run: npm test
       - name: Run Cloudflare Workers runtime tests
