@@ -104,3 +104,22 @@ Prioritize a Cloudflare-compatible runtime integration test harness for the Dura
 4. Confirm DeepSeek credential rotation without sharing secret material; verify candidate secret inheritance.
 5. Resolve and approve production observability privacy settings separately.
 6. Complete authenticated gateway smoke tests and explicit release approval before any traffic shift.
+
+## Engineering checkpoint — 2026-12-23 (production bundle dry-runs)
+
+- Source checkpoint: `2d3d36e34ff12b9b86cc105a2e0725f91854e439`.
+- GitHub Actions run: [51428172200](https://github.com/NewtonnyMboya/Deepseek/actions/runs/51428172200) — completed successfully.
+- Cloudflare Workers runtime suite: **7/7 passed** after upgrading to `@cloudflare/vitest-plugin` 1.13.0; test compatibility date is now 2026-12-17, matching the bundled workerd release's supported date.
+- Node.js regression suite and private-manifest preflight passed.
+- Wrangler CLI `4.177.0` is now an exact dev dependency. Both production Worker configurations passed `wrangler deploy --dry-run`: the quota-core bundle built, and the gateway candidate bundle resolved its external `QUOTA_LIMITER` Durable Object binding to `ai-engineering-quota-core`.
+- These dry-runs performed no deployment or account mutation. They validate configuration parsing and bundling, not the existence of the remote quota-core Worker or its live namespace.
+- No Cloudflare production writes, secret reads, DeepSeek API requests, deployments, or traffic changes were performed.
+
+### Release gates still open
+
+1. Upgrade the runtime test toolchain when a workerd release supports the production compatibility date 2026-12-23, then rerun runtime tests at that date.
+2. Provision and verify the route-less quota-core Worker through the authorized Cloudflare integration.
+3. Deploy and inspect the separate private gateway candidate, including the live Durable Object binding and strict secret inheritance.
+4. Confirm DeepSeek credential rotation without sharing secret material.
+5. Resolve and approve production observability privacy settings separately.
+6. Complete authenticated gateway smoke tests and obtain explicit release approval before any traffic shift.
