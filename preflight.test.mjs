@@ -20,7 +20,7 @@ test('runtime preflight fails closed when no Cloudflare snapshot is supplied', (
   assert.equal(result.status, 1);
   assert.match(result.stderr, /runtime preflight requires/);
 });
-test('runtime preflight rejects a snapshot without a provisioned quota-core Worker', () => {
+test('runtime preflight rejects a snapshot without a provisioned quota-core Worker', async () => {
   const fixture = {
     gateway: {
       script_name: 'ai-engineering-gateway',
