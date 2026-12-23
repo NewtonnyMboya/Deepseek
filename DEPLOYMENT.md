@@ -1,0 +1,33 @@
+# Deployment and release gate
+
+## Intended topology
+
+1. A private, route-less Cloudflare Worker named `ai-engineering-quota-core` owns the SQLite Durable Object class `QuotaLimiter`.
+2. A separate private gateway candidate binds to that class using `QUOTA_LIMITER`.
+3. The gateway reads `DEEPSEEK_API_KEY` and `PROJECT_TOKENS` only from Worker secret bindings.
+4. Each project is mapped to its own Durable Object identity. No public route is required for the quota-core Worker.
+
+## Required sequence
+
+1. Confirm that the DeepSeek API credential has been rotated if it may previously have been exposed. Do not make a live provider request until rotation is confirmed.
+2. Provision the quota-core Worker from `wrangler.quota-core.jsonc` using a supported, reviewed Cloudflare deployment workflow.
+3. Verify that the Durable Object export and SQLite namespace exist and that workers.dev, preview URLs, routes, and custom domains remain disabled.
+4. Deploy the gateway candidate from `wrangler.gateway-candidate.jsonc` with strict inheritance of both existing secret bindings. Never read or print secret values.
+5. Verify candidate bindings, secret binding types, Durable Object connectivity, logging/privacy settings, and private exposure flags.
+6. Run Cloudflare-runtime integration tests and authenticated smoke tests with approved test credentials.
+7. Obtain explicit release approval before any traffic shift. Keep the existing production version available for rollback.
+8. Re-run post-deployment checks and record the exact version, deployment, tests, and rollback plan.
+
+## Current repository status at initial publication
+
+This repository contains local source, tests, manifests, and deployment guidance. The tests use Node.js SQLite and mocked provider/namespace calls. Wrangler/Miniflare runtime integration is not demonstrated by these tests.
+
+A manifest-only preflight passing is not deployment authorization. Runtime preflight intentionally fails unless supplied with a current sanitized Cloudflare metadata snapshot that confirms the quota-core Worker exists and remains private.
+
+## Safety constraints
+
+- Do not commit secrets, token maps, `.env` files, account identifiers, deployment identifiers, or raw Cloudflare snapshots.
+- Do not enable workers.dev, preview URLs, routes, or custom domains during candidate validation.
+- Do not route traffic while the quota-core Worker is absent or secret inheritance is unverified.
+- Do not call DeepSeek until credential rotation and the applicable data-handling policy are confirmed.
+- Treat model output as advisory; independent tests, static/security analysis, and human approval remain required.

@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ai-engineering-quota-core",
+  "main": "quota-core-worker.js",
+  "compatibility_date": "2026-12-23",
+  "workers_dev": false,
+  "preview_urls": false,
+  "exports": {
+    "QuotaLimiter": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  }
+}

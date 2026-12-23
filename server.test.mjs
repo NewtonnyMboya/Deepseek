@@ -1,0 +1,3 @@
+import test from "node:test";import assert from "node:assert/strict";import{readFile}from"node:fs/promises";
+test("security and reliability guardrails exist",async()=>{const s=await readFile(new URL("./server.mjs",import.meta.url),"utf8");for(const p of [/listen\(PORT,"127\.0\.0\.1"/,/timingSafeEqual/,/MAX_BODY=256\*1024/,/AbortSignal\.timeout\(90000\)/,/safety_check:\{level:"high"\}/,/reasoning_effort:"high"/,/gateway_not_configured/,/rate_limited/,/cache-control/])assert.match(s,p)});
+test("request content and credentials are not logged",async()=>{const s=await readFile(new URL("./server.mjs",import.meta.url),"utf8");assert.doesNotMatch(s,/console\.log\(.*(API_KEY|artifact|task)/);assert.doesNotMatch(s,/DEEPSEEK_API_KEY\s*\|\|\s*["'][^"']{8,}/)});
