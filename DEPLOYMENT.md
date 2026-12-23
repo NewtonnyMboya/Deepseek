@@ -83,3 +83,24 @@ Resume by restoring eligible Cloudflare account access, confirming credential ro
 ### Remaining work
 
 Prioritize a Cloudflare-compatible runtime integration test harness for the Durable Object and gateway before provisioning. Keep the existing blockers above in force: quota-core provisioning, candidate binding/secret inheritance, API-key rotation confirmation, observability decision, and explicit release approval.
+
+## Engineering checkpoint — 2026-12-23 (Cloudflare Workers runtime tests)
+
+- Source checkpoint tested: `a969deeb7180aa59aafa3ed7d70aa3ed5a386521`.
+- GitHub Actions run: [51427697541](https://github.com/NewtonnyMboya/Deepseek/actions/runs/51427697541) — completed successfully.
+- Node.js regression suite: **32/32 passed**.
+- Cloudflare Workers runtime suite: **7/7 passed** using `@cloudflare/vitest-plugin` 1.4.0, Vitest 4.1.11, and the local workerd/Miniflare runtime.
+- Runtime tests exercised the quota-core Worker 404-only handler, concurrent SQLite Durable Object reservations, minute quota enforcement, separate project-named Durable Object identities, idempotent release and usage accounting, stale reservation cleanup against real simulated DO SQLite storage, invalid project rejection, and method rejection.
+- The test-only Wrangler manifest provisions a local SQLite Durable Object with a test migration. It remains route-less, with workers.dev and preview URLs disabled. It is separate from both production manifests.
+- Test runtime compatibility date is pinned to 2026-10-13 because the bundled workerd binary in this test toolchain supports dates only through that day. Production manifests remain at 2026-12-23. The tests establish the exercised Durable Object/SQLite behavior on the available runtime, but do not prove exact runtime parity at the newer production compatibility date.
+- Manifest preflight passed and explicitly does not authorize deployment.
+- No Cloudflare production resources were created or changed; no provider requests, secret reads, deployments, or traffic shifts occurred.
+
+### Remaining release gates
+
+1. Validate both production manifests with a Wrangler dry-run/bundle check without deploying.
+2. Upgrade the test runtime when a compatible workerd build supports the production compatibility date, then rerun the suite.
+3. Provision and verify the private quota-core Worker and the separate gateway candidate through the authorized Cloudflare integration.
+4. Confirm DeepSeek credential rotation without sharing secret material; verify candidate secret inheritance.
+5. Resolve and approve production observability privacy settings separately.
+6. Complete authenticated gateway smoke tests and explicit release approval before any traffic shift.
