@@ -84,6 +84,37 @@ describe("QuotaLimiter in the Cloudflare Workers runtime", () => {
     expect(next.body.allowed).toBe(true);
   });
 
+  it("bounds internal request bodies and rejects non-object JSON", async () => {
+    const stub = newLimiter(unique("bounded-input"));
+    const oversized = await stub.fetch("https://quota.internal/limit", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "usage", padding: "x".repeat(5000) })
+    });
+    expect(oversized.status).toBe(413);
+    expect((await oversized.json()).error).toBe("request_too_large");
+    const primitive = await call(stub, ["usage"]);
+    expect(primitive.status).toBe(400);
+    expect(primitive.body.error).toBe("invalid_request");
+    const malformed = await stub.fetch("https://quota.internal/limit", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{"
+    });
+    expect(malformed.status).toBe(400);
+    expect((await malformed.json()).error).toBe("invalid_json");
+  });
+
+  it("rejects duplicate reservation identifiers without consuming another slot", async () => {
+    const stub = newLimiter(unique("duplicate-id"));
+    expect((await call(stub, { action: "reserve", project: "infilink", request_id: "same-id" })).body.allowed).toBe(true);
+    const duplicate = await call(stub, { action: "reserve", project: "infilink", request_id: "same-id" });
+    expect(duplicate.status).toBe(409);
+    expect(duplicate.body.reason).toBe("duplicate_request");
+    const second = await call(stub, { action: "reserve", project: "infilink", request_id: "different-id" });
+    expect(second.body.allowed).toBe(true);
+  });
+
   it("rejects unsupported projects and non-POST actions", async () => {
     const stub = newLimiter(unique("invalid"));
     const invalid = await call(stub, { action: "reserve", project: "unknown", request_id: "bad-project" });
