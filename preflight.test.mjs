@@ -129,9 +129,8 @@ test('quota-core manifest uses declarative SQLite exports and no legacy migratio
   assert.equal('durable_objects' in config, false);
 });
 
-test('quota reservations scope concurrency accounting to the requesting project', () => {
+test('quota concurrency is isolated by the per-project Durable Object identity', () => {
   const source = readFileSync(path.join(root, 'worker.js'), 'utf8');
-  assert.match(source, /request_id TEXT PRIMARY KEY, project TEXT NOT NULL, created_at INTEGER NOT NULL/);
-  assert.match(source, /SELECT COUNT\(\*\) AS n FROM quota_reservations WHERE project = \?/, 'active reservation count must be project-scoped');
-  assert.match(source, /INSERT INTO quota_reservations\(request_id,project,created_at\) VALUES\(\?,\?,\?\)/);
+  assert.match(source, /idFromName\(project\)/, 'each project must use a distinct Durable Object instance');
+  assert.match(source, /const active = this\.ctx\.storage\.sql\.exec\("SELECT COUNT\(\*\) AS n FROM quota_reservations"\)\.one\(\)\.n/);
 });
