@@ -163,3 +163,25 @@ Prioritize a Cloudflare-compatible runtime integration test harness for the Dura
 3. Validate candidate readiness and Durable Object connectivity with approved non-production credentials and authenticated smoke tests.
 4. Review the production gateway observability privacy settings separately; candidate settings do not alter production.
 5. Obtain explicit release approval before any production traffic shift.
+
+
+## Engineering checkpoint — 2026-12-23 (quota input hardening and candidate refresh)
+
+- Source checkpoint: `ac6e378f7c196247df19f82bc55b3d79c722d8c1`.
+- GitHub Actions run [51429997581](https://github.com/NewtonnyMboya/Deepseek/actions/runs/51429997581) completed successfully. All CI steps passed: syntax checks, Node regression tests, Cloudflare Workers runtime tests, both production bundle dry-runs, and private-manifest preflight.
+- Added a 4 KiB bounded request-body reader to the internal Durable Object endpoint, rejects non-object JSON, and validates request ID length.
+- Duplicate reservation IDs now return a controlled HTTP 409 instead of surfacing a SQLite uniqueness exception. Duplicate attempts do not consume another quota slot.
+- Added Cloudflare runtime regression coverage for oversized/malformed/non-object input and duplicate reservation IDs.
+- Android development checkout fast-forwarded to `ac6e378`. Local Node regression suite: **32/32 passed**.
+- Local Cloudflare runtime test command could not run because the Android checkout had no installed Vitest binary; `npm ci` is not applicable because this repository does not commit a package lock. The successful GitHub Actions run is the runtime-test evidence for this checkpoint.
+- Refreshed the private `ai-engineering-gateway-candidate` deployment from this CI-verified source. Cloudflare read-back confirms the new version is deployed at 100% on the candidate Worker, with the external `QUOTA_LIMITER` binding intact, query-string redaction enabled, invocation logs disabled, and workers.dev/preview URLs disabled.
+- The candidate still has no DeepSeek or project-token secret bindings. No secret values were read or changed. No live provider request was made.
+- The production gateway was not modified and no production traffic was shifted.
+
+### Remaining blockers
+
+1. Configure candidate secrets through a secure approved secret-entry path; cross-Worker secret inheritance is not supported.
+2. Confirm API-key rotation before any live DeepSeek request.
+3. Exercise deployed gateway-to-DO connectivity and authenticated request/failure paths once candidate credentials are safely configured.
+4. Review production observability privacy separately.
+5. Obtain explicit release approval before any traffic shift.
