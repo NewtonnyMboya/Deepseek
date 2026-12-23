@@ -76,15 +76,25 @@ export class QuotaLimiter {
   }
   async fetch(request) {
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > 4096) return json({ error: "request_too_large" }, 413);
     let body;
-    try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+    try {
+      body = JSON.parse(await readBoundedText(request, 4096));
+    } catch (error) {
+      if (error?.code === "request_too_large") return json({ error: "request_too_large" }, 413);
+      return json({ error: "invalid_json" }, 400);
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "invalid_request" }, 400);
     const now = Date.now();
     const dayKey = new Date(now).toISOString().slice(0, 10);
     const minuteKey = String(Math.floor(now / 60000));
     if (body.action === "reserve") {
-      if (typeof body.project !== "string" || !ALLOWED_PROJECTS.has(body.project) || typeof body.request_id !== "string") return json({ error: "invalid_reservation" }, 400);
+      if (typeof body.project !== "string" || !ALLOWED_PROJECTS.has(body.project) || typeof body.request_id !== "string" || body.request_id.length < 1 || body.request_id.length > 128) return json({ error: "invalid_reservation" }, 400);
       const result = this.ctx.storage.transactionSync(() => {
         this.ctx.storage.sql.exec("DELETE FROM quota_reservations WHERE created_at < ?", now - 120000);
+        const duplicate = this.ctx.storage.sql.exec("SELECT 1 AS found FROM quota_reservations WHERE request_id = ?", body.request_id).toArray().length > 0;
+        if (duplicate) return { allowed: false, reason: "duplicate_request" };
         const active = this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM quota_reservations").one().n;
         if (active >= 2) return { allowed: false, reason: "concurrency_limit" };
         const state = this.ctx.storage.sql.exec("SELECT day_key, daily_count, minute_key, minute_count FROM quota_state WHERE project = ?", body.project).toArray()[0];
@@ -100,10 +110,10 @@ export class QuotaLimiter {
         this.ctx.storage.sql.exec("INSERT INTO quota_reservations(request_id,created_at) VALUES(?,?)", body.request_id, now);
         return { allowed: true };
       });
-      return json(result, result.allowed ? 200 : 429);
+      return json(result, result.allowed ? 200 : result.reason === "duplicate_request" ? 409 : 429);
     }
     if (body.action === "release") {
-      if (typeof body.request_id !== "string") return json({ error: "invalid_release" }, 400);
+      if (typeof body.request_id !== "string" || body.request_id.length < 1 || body.request_id.length > 128) return json({ error: "invalid_release" }, 400);
       const inputTokens = Number.isSafeInteger(body.input_tokens) && body.input_tokens >= 0 ? body.input_tokens : 0;
       const outputTokens = Number.isSafeInteger(body.output_tokens) && body.output_tokens >= 0 ? body.output_tokens : 0;
       const released = this.ctx.storage.transactionSync(() => {
