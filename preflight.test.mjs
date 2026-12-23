@@ -98,6 +98,30 @@ test('runtime preflight rejects non-empty quota-core routes', () => {
   assert.match(result.stderr, /quota-core routes not verified empty/);
 });
 
+test('runtime preflight rejects a project credential exposed as a plain text variable', () => {
+  const snapshot = validSnapshot();
+  snapshot.gateway.bindings[1].type = 'plain_text';
+  const result = runSnapshot(snapshot);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /production secret binding PROJECT_TOKENS missing or not secret_text/);
+});
+
+test('runtime preflight rejects a snapshot without an active version ID', () => {
+  const snapshot = validSnapshot();
+  delete snapshot.gateway.deployment.version_id;
+  const result = runSnapshot(snapshot);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /production active version ID missing/);
+});
+
+test('runtime preflight rejects public quota-core exposure', () => {
+  const snapshot = validSnapshot();
+  snapshot.quota_core.workers_dev = true;
+  const result = runSnapshot(snapshot);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /quota-core public exposure flags not verified disabled/);
+});
+
 test('quota-core manifest uses declarative SQLite exports and no legacy migrations', () => {
   const config = JSON.parse(readFileSync(path.join(root, 'wrangler.quota-core.jsonc'), 'utf8'));
   assert.deepEqual(config.exports.QuotaLimiter, { type: 'durable-object', storage: 'sqlite' });
