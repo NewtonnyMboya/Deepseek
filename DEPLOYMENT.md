@@ -123,3 +123,24 @@ Prioritize a Cloudflare-compatible runtime integration test harness for the Dura
 4. Confirm DeepSeek credential rotation without sharing secret material.
 5. Resolve and approve production observability privacy settings separately.
 6. Complete authenticated gateway smoke tests and obtain explicit release approval before any traffic shift.
+
+
+## Engineering checkpoint — 2026-12-23 (private quota-core provisioned)
+
+- The account-level Workers subdomain prerequisite was created after explicit user authorization. This is an account namespace prerequisite only; it does not make either Worker publicly reachable.
+- Provisioned `ai-engineering-quota-core` through the authorized Cloudflare integration from the reviewed `main` source.
+- Cloudflare confirmed creation of the `QuotaLimiter` Durable Object export with SQLite storage. Export reconciliation reported the namespace class created and no warnings.
+- The quota-core script settings were independently read back: no application bindings; query-string redaction enabled; logs enabled with persistence; invocation logs disabled; traces disabled.
+- The quota-core script subdomain settings were independently read back as `enabled=false` and `previews_enabled=false`. No routes or custom domains were configured in the upload metadata.
+- The upload created a 100% deployment of the quota-core version. This is an isolated private host deployment only; it does not attach the gateway or shift gateway traffic.
+- The existing `ai-engineering-gateway` was re-inspected after provisioning. Its bindings remain the two existing secret-text bindings; `QUOTA_LIMITER` is still absent. Its observability settings remain unchanged, including disabled query-string redaction and enabled invocation logs. No secrets were read or changed.
+- The account-level workers.dev subdomain now exists, but both individual Workers remain disabled on workers.dev and preview URLs.
+
+### Remaining release gates
+
+1. Deploy a separate private gateway candidate with `QUOTA_LIMITER` bound to `ai-engineering-quota-core`; strictly verify inheritance of existing secret bindings without reading values.
+2. Confirm DeepSeek API-key rotation without disclosing secret material. Do not make live provider requests before confirmation.
+3. Decide and approve the production gateway observability privacy change separately; no production settings have been changed.
+4. Verify gateway-to-Durable-Object connectivity, authenticated request handling, quota enforcement, provider failure release, and usage accounting against the deployed candidate.
+5. Complete authenticated smoke tests and obtain explicit release approval before any traffic shift.
+
