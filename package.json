@@ -13,7 +13,7 @@
     "test:workers": "vitest run --config vitest.config.mjs"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "1.4.0",
+    "@cloudflare/vitest-plugin": "1.13.0",
     "vitest": "4.1.11"
   }
 }
