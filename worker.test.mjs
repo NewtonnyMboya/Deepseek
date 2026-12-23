@@ -105,3 +105,31 @@ test("provider failures release the reservation and record zero token usage", as
     assert.equal(limiter.actions[1].output_tokens, 0);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test("rejects oversized streamed request bodies without a content-length header", async () => {
+  const token = "a".repeat(43);
+  const body = JSON.stringify({ task: "Review this implementation for correctness and safety.", artifact: "x".repeat(300 * 1024) });
+  const request = new Request("https://gateway.example/v1/review", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-project-id": "infilink", authorization: "Bearer " + token },
+    body
+  });
+  assert.equal(request.headers.has("content-length"), false);
+  const limiter = makeLimiter(true);
+  let providerCalled = false;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { providerCalled = true; throw new Error("provider must not be called"); };
+  try {
+    const r = await worker.fetch(request, {
+      DEEPSEEK_API_KEY: "configured",
+      PROJECT_TOKENS: JSON.stringify({ infilink: token }),
+      QUOTA_LIMITER: limiter
+    });
+    assert.equal(r.status, 413);
+    assert.deepEqual(await r.json(), { error: "request_too_large" });
+    assert.equal(limiter.actions.length, 0);
+    assert.equal(providerCalled, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
