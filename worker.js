@@ -231,7 +231,16 @@ export default {
           ]
         })
       });
-      if (!upstream.ok) return json({ error: "upstream_failure" }, upstream.status === 429 ? 503 : 502);
+      if (!upstream.ok) {
+        const providerStatus = upstream.status;
+        const error = providerStatus === 401 || providerStatus === 403 ? "provider_authentication_failed"
+          : providerStatus === 402 ? "provider_billing_required"
+          : providerStatus === 429 ? "provider_rate_limited"
+          : providerStatus === 400 || providerStatus === 422 ? "provider_request_rejected"
+          : providerStatus >= 500 ? "provider_unavailable"
+          : "upstream_failure";
+        return json({ error, provider_status: providerStatus }, providerStatus === 429 ? 503 : 502);
+      }
       let data;
       try { data = JSON.parse(await readBounded(upstream, MAX_UPSTREAM_BODY)); } catch { return json({ error: "invalid_upstream_response" }, 502); }
       const review = data?.choices?.[0]?.message?.content;
