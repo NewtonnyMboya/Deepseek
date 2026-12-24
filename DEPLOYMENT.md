@@ -212,3 +212,13 @@ Provision candidate-only secrets through Cloudflare's secure secret-entry workfl
 ### Next safe action
 
 Continue pre-release engineering without opening the credential or production gates: maintain CI-backed source validation, and resume authenticated candidate verification only after candidate secrets are securely provisioned and API-key rotation is confirmed.
+
+## Engineering checkpoint — 2026-12-24 (credential rotation confirmed)
+
+- The user explicitly confirmed that the previous DeepSeek API key was revoked and a replacement key was generated. No credential value was requested, received, stored, or exposed in this conversation.
+- This satisfies the credential-rotation confirmation gate only. It does not establish that the replacement key has been provisioned as the candidate Worker's encrypted `DEEPSEEK_API_KEY` secret.
+- Candidate-only `DEEPSEEK_API_KEY` and `PROJECT_TOKENS` bindings remain outstanding and must be added through Cloudflare's secure secret-entry workflow. Never place either value in source, chat, logs, or deployment metadata.
+- No live DeepSeek request was made. No Cloudflare secret write, production Worker mutation, or traffic shift was performed.
+- The candidate remains private and separately deployed with its quota-core Durable Object binding. End-to-end authenticated testing remains blocked until both candidate secrets are securely provisioned.
+- The existing production gateway remains unchanged. Production observability privacy review and explicit release approval remain separate gates.
+- Last source/CI checkpoint before this note: `1cf250724852608221717a058fff05b9f35454af`; push CI run `51432220518` completed successfully.
