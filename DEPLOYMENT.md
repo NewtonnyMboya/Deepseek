@@ -222,3 +222,20 @@ Continue pre-release engineering without opening the credential or production ga
 - The candidate remains private and separately deployed with its quota-core Durable Object binding. End-to-end authenticated testing remains blocked until both candidate secrets are securely provisioned.
 - The existing production gateway remains unchanged. Production observability privacy review and explicit release approval remain separate gates.
 - Last source/CI checkpoint before this note: `1cf250724852608221717a058fff05b9f35454af`; push CI run `51432220518` completed successfully.
+
+## Engineering checkpoint — 2026-12-24 (candidate secret bindings verified)
+
+- User confirmed that the previous DeepSeek API key was revoked and a replacement generated. No key value was requested or received.
+- User confirmed that candidate secrets were configured through Cloudflare's secure dashboard workflow.
+- Read-only Cloudflare API inspection of the candidate secret metadata confirms exactly the required names and types: `DEEPSEEK_API_KEY` and `PROJECT_TOKENS`, both `secret_text`. Secret values were not retrieved.
+- Independent deployed architecture inspection confirms the candidate's `QUOTA_LIMITER` binding targets `QuotaLimiter` in `ai-engineering-quota-core`; candidate deployment is 100% on its own Worker.
+- Candidate workers.dev and preview endpoints remain disabled. No routes or custom domains were enabled. Production Worker settings, secrets, deployment, and traffic remain unchanged.
+- This verifies presence/type of secret bindings and deployed binding metadata only. It does not prove that the values are correct, that project-token JSON contains valid high-entropy tokens for all three project IDs, or that a live reservation/release succeeds.
+- No live DeepSeek request was made. A direct authenticated smoke test is intentionally deferred because the candidate has no private ingress/Cloudflare Access path; enabling a public endpoint solely for testing is not approved.
+
+### Next release-gate work
+
+1. Establish a private test ingress (for example, a Cloudflare Access-protected route with narrowly scoped service credentials) or an approved controlled test harness that does not expose the candidate publicly. Do not enable workers.dev or a public route as a shortcut.
+2. Verify project-token map shape and project separation without logging or returning token values.
+3. Exercise deployed Durable Object reserve/release/usage behavior and gateway failure-path release through that private test path.
+4. Only after candidate verification, review production observability changes and obtain explicit release approval before any traffic shift.
