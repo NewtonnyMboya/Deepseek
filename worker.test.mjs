@@ -98,7 +98,7 @@ test("provider failures release the reservation and record zero token usage", as
   try {
     const r = await worker.fetch(makeRequest(), { DEEPSEEK_API_KEY: "configured", PROJECT_TOKENS: JSON.stringify({ infilink: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }), QUOTA_LIMITER: limiter });
     assert.equal(r.status, 502);
-    assert.deepEqual(await r.json(), { error: "upstream_failure" });
+    assert.deepEqual(await r.json(), { error: "provider_unavailable", provider_status: 503 });
     assert.equal(limiter.actions.length, 2);
     assert.equal(limiter.actions[1].action, "release");
     assert.equal(limiter.actions[1].input_tokens, 0);
@@ -166,4 +166,32 @@ test("candidate test token overrides only the candidate InfiLink project credent
   assert.equal(response.status, 429);
   assert.equal((await response.json()).reason, "daily_limit");
   assert.equal(limiter.actions.length, 1);
+});
+
+
+test("provider authentication failures are classified without exposing provider response bodies", async () => {
+  const limiter = makeLimiter(true);
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("secret provider diagnostic must not escape", { status: 401 });
+  try {
+    const r = await worker.fetch(makeRequest(), { DEEPSEEK_API_KEY: "configured", PROJECT_TOKENS: JSON.stringify({ infilink: "a".repeat(48) }), QUOTA_LIMITER: limiter });
+    const body = await r.json();
+    assert.equal(r.status, 502);
+    assert.deepEqual(body, { error: "provider_authentication_failed", provider_status: 401 });
+    assert.equal(JSON.stringify(body).includes("secret provider diagnostic"), false);
+    assert.equal(limiter.actions.length, 2);
+    assert.equal(limiter.actions[1].input_tokens, 0);
+    assert.equal(limiter.actions[1].output_tokens, 0);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("provider billing failures are classified safely", async () => {
+  const limiter = makeLimiter(true);
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("billing details", { status: 402 });
+  try {
+    const r = await worker.fetch(makeRequest(), { DEEPSEEK_API_KEY: "configured", PROJECT_TOKENS: JSON.stringify({ infilink: "a".repeat(48) }), QUOTA_LIMITER: limiter });
+    assert.equal(r.status, 502);
+    assert.deepEqual(await r.json(), { error: "provider_billing_required", provider_status: 402 });
+  } finally { globalThis.fetch = originalFetch; }
 });
