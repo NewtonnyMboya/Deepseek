@@ -133,3 +133,37 @@ test("rejects oversized streamed request bodies without a content-length header"
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("candidate smoke-test page is private, non-cacheable, and unavailable without candidate token", async () => {
+  const absent = await worker.fetch(new Request("https://gateway.example/test"), {});
+  assert.equal(absent.status, 404);
+  const token = "t".repeat(48);
+  const response = await worker.fetch(new Request("https://gateway.example/test"), { CANDIDATE_TEST_TOKEN: token });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-security-policy"), /frame-ancestors 'none'/);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const html = await response.text();
+  assert.match(html, /Private gateway smoke test/);
+  assert.match(html, /fetch\("\/v1\/review"/);
+  assert.equal(html.includes(token), false);
+});
+
+test("candidate test token overrides only the candidate InfiLink project credential", async () => {
+  const limiter = makeLimiter(false);
+  const candidateToken = "c".repeat(48);
+  const request = new Request("https://gateway.example/v1/review", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-project-id": "infilink", authorization: "Bearer " + candidateToken },
+    body: JSON.stringify({ task: "Review this candidate-only authentication test." })
+  });
+  const response = await worker.fetch(request, {
+    DEEPSEEK_API_KEY: "configured",
+    PROJECT_TOKENS: JSON.stringify({ infilink: "a".repeat(48) }),
+    CANDIDATE_TEST_TOKEN: candidateToken,
+    QUOTA_LIMITER: limiter
+  });
+  assert.equal(response.status, 429);
+  assert.equal((await response.json()).reason, "daily_limit");
+  assert.equal(limiter.actions.length, 1);
+});
