@@ -174,7 +174,7 @@ test("provider authentication failures are classified without exposing provider 
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response("secret provider diagnostic must not escape", { status: 401 });
   try {
-    const r = await worker.fetch(makeRequest(), { DEEPSEEK_API_KEY: "configured", PROJECT_TOKENS: JSON.stringify({ infilink: "a".repeat(48) }), QUOTA_LIMITER: limiter });
+    const r = await worker.fetch(makeRequest(), { DEEPSEEK_API_KEY: "configured", PROJECT_TOKENS: JSON.stringify({ infilink: "a".repeat(43) }), QUOTA_LIMITER: limiter });
     const body = await r.json();
     assert.equal(r.status, 502);
     assert.deepEqual(body, { error: "provider_authentication_failed", provider_status: 401 });
@@ -190,7 +190,7 @@ test("provider billing failures are classified safely", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response("billing details", { status: 402 });
   try {
-    const r = await worker.fetch(makeRequest(), { DEEPSEEK_API_KEY: "configured", PROJECT_TOKENS: JSON.stringify({ infilink: "a".repeat(48) }), QUOTA_LIMITER: limiter });
+    const r = await worker.fetch(makeRequest(), { DEEPSEEK_API_KEY: "configured", PROJECT_TOKENS: JSON.stringify({ infilink: "a".repeat(43) }), QUOTA_LIMITER: limiter });
     assert.equal(r.status, 502);
     assert.deepEqual(await r.json(), { error: "provider_billing_required", provider_status: 402 });
   } finally { globalThis.fetch = originalFetch; }
