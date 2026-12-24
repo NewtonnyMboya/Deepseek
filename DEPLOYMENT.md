@@ -239,3 +239,23 @@ Continue pre-release engineering without opening the credential or production ga
 2. Verify project-token map shape and project separation without logging or returning token values.
 3. Exercise deployed Durable Object reserve/release/usage behavior and gateway failure-path release through that private test path.
 4. Only after candidate verification, review production observability changes and obtain explicit release approval before any traffic shift.
+
+
+## Candidate browser smoke-test credential (2026-12-24)
+
+The candidate Worker includes a temporary browser smoke-test page at `/test`. It is available only when the candidate-only `CANDIDATE_TEST_TOKEN` secret is configured, and the hostname remains behind the existing Cloudflare Access application. The page submits same-origin requests to `/v1/review`; it does not store the token in browser storage and clears the password field after each request. Its response uses a restrictive Content Security Policy, no-store caching, and no-referrer policy.
+
+### Safe setup
+
+1. Generate a candidate-only token locally on the authorized Android device; do not paste it into ChatGPT, GitHub, issue trackers, or logs:
+   ```sh
+   umask 077
+   openssl rand -hex 32 > "$HOME/.candidate-test-token"
+   chmod 600 "$HOME/.candidate-test-token"
+   ```
+2. In the Cloudflare dashboard, open Worker `ai-engineering-gateway-candidate` → Settings → Variables and Secrets. Add a secret named `CANDIDATE_TEST_TOKEN`; copy the value from the local file directly into the Cloudflare secret editor. Do not change `DEEPSEEK_API_KEY` or `PROJECT_TOKENS`.
+3. Deploy the reviewed candidate Worker source from `main`, preserving the existing `DEEPSEEK_API_KEY`, `PROJECT_TOKENS`, and `QUOTA_LIMITER` bindings. Do not deploy to the production Worker.
+4. Open `https://ai-test.infilink.co.ke/test`, authenticate through Cloudflare Access, then enter the same local token in the password field and submit a non-sensitive test task.
+5. After the smoke test, delete the `CANDIDATE_TEST_TOKEN` secret and securely remove the local file. The existing project token map remains unchanged.
+
+The candidate token temporarily overrides only the `infilink` project credential in this candidate Worker. It is not accepted by production unless separately and explicitly configured there. No Cloudflare Access service token or public bypass is required. A successful HTTP 200 with a non-empty review and usage object is the provider end-to-end pass condition; HTTP 401/503/502 must be treated as a failed test and investigated without logging credentials.
