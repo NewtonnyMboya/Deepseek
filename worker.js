@@ -136,9 +136,47 @@ export class QuotaLimiter {
     return json({ error: "unknown_action" }, 400);
   }
 }
+function candidateTestPage(nonce) {
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Private gateway smoke test</title></head>
+<body><main><h1>Private gateway smoke test</h1>
+<p>This page is protected by Cloudflare Access. The test credential is used only in this page's memory and is never saved.</p>
+<form id="test-form">
+<label>Candidate project token <input id="token" type="password" autocomplete="off" required minlength="43"></label>
+<label>Review task <textarea id="task" required minlength="10" maxlength="80000">Assess whether the DeepSeek engineering gateway is reachable and return a concise integration smoke-test result. Do not claim tests or deployments that were not performed.</textarea></label>
+<button type="submit">Run one smoke test</button>
+</form><pre id="result" role="status" aria-live="polite"></pre>
+<script nonce="${nonce}">
+const form=document.getElementById("test-form");
+const result=document.getElementById("result");
+form.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const token=document.getElementById("token").value;
+ const task=document.getElementById("task").value;
+ result.textContent="Request in progress…";
+ try {
+  const response=await fetch("/v1/review",{method:"POST",headers:{"content-type":"application/json","x-project-id":"infilink","authorization":"Bearer "+token},body:JSON.stringify({task})});
+  const body=await response.json();
+  result.textContent="HTTP "+response.status+"\\n"+JSON.stringify(body,null,2);
+ } catch { result.textContent="Request failed before a valid response was received."; }
+ finally { document.getElementById("token").value=""; }
+});
+</script></main></body></html>`;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (request.method === "GET" && url.pathname === "/test") {
+      if (typeof env.CANDIDATE_TEST_TOKEN !== "string" || env.CANDIDATE_TEST_TOKEN.length < 43) return json({ error: "not_found" }, 404);
+      const nonce = crypto.randomUUID().replaceAll("-", "");
+      return new Response(candidateTestPage(nonce), { headers: {
+        "content-type": "text/html; charset=utf-8", "cache-control": "no-store",
+        "content-security-policy": "default-src 'none'; script-src 'nonce-" + nonce + "'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
+        "referrer-policy": "no-referrer", "x-content-type-options": "nosniff", "x-frame-options": "DENY"
+      }});
+    }
     if (request.method === "GET" && url.pathname === "/health") {
       return json({ status: "ok", provider: "deepseek", configured: Boolean(env.DEEPSEEK_API_KEY && env.PROJECT_TOKENS && env.QUOTA_LIMITER), public_access: "authentication_required" });
     }
@@ -151,8 +189,11 @@ export default {
     if (!auth.startsWith("Bearer ")) return json({ error: "unauthorized" }, 401);
     let tokens;
     try { tokens = JSON.parse(env.PROJECT_TOKENS); } catch { return json({ error: "gateway_secret_configuration_invalid" }, 503); }
-    if (!tokens || typeof tokens !== "object" || Array.isArray(tokens) || !Object.hasOwn(tokens, project) || typeof tokens[project] !== "string" || tokens[project].length < 43) return json({ error: "gateway_secret_configuration_invalid" }, 503);
-    if (!await constantTimeEqual(auth.slice(7), tokens[project])) return json({ error: "unauthorized" }, 401);
+    if (!tokens || typeof tokens !== "object" || Array.isArray(tokens)) return json({ error: "gateway_secret_configuration_invalid" }, 503);
+    const candidateToken = project === "infilink" ? env.CANDIDATE_TEST_TOKEN : undefined;
+    const expectedToken = typeof candidateToken === "string" && candidateToken.length >= 43 ? candidateToken : tokens[project];
+    if (typeof expectedToken !== "string" || expectedToken.length < 43) return json({ error: "gateway_secret_configuration_invalid" }, 503);
+    if (!await constantTimeEqual(auth.slice(7), expectedToken)) return json({ error: "unauthorized" }, 401);
     const length = Number(request.headers.get("content-length") || 0);
     if (length > MAX_BODY) return json({ error: "request_too_large" }, 413);
     let input;
